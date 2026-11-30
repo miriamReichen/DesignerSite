@@ -1,0 +1,130 @@
+@if (!api.token()) {
+  <div class="login-wrap">
+    <form class="login" (ngSubmit)="login()">
+      <h2>כניסה לניהול</h2>
+      <label for="pw">סיסמה</label>
+      <input id="pw" name="pw" type="password" [(ngModel)]="password" autocomplete="current-password" />
+      @if (loginError()) { <span class="error">{{ loginError() }}</span> }
+      <button class="btn dark" type="submit" [disabled]="!password">כניסה</button>
+      <a routerLink="/">חזרה לאתר</a>
+    </form>
+  </div>
+} @else {
+  <div class="container panel">
+    <div class="top">
+      <h2>פאנל ניהול</h2>
+      <div><a class="btn ghost small" routerLink="/">לאתר</a> <button class="btn dark small" (click)="logout()">יציאה</button></div>
+    </div>
+
+    <div class="tabs">
+      <button [class.on]="tab() === 'works'" (click)="tab.set('works')">עבודות</button>
+      <button [class.on]="tab() === 'categories'" (click)="tab.set('categories')">קטגוריות</button>
+      <button [class.on]="tab() === 'profile'" (click)="tab.set('profile')">פרטי המעצב</button>
+      <button [class.on]="tab() === 'leads'" (click)="tab.set('leads')">פניות @if (openLeads) { <span class="badge">{{ openLeads }}</span> }</button>
+    </div>
+
+    @if (message()) { <div class="toast ok">{{ message() }}</div> }
+    @if (errorMsg()) { <div class="toast bad">{{ errorMsg() }}</div> }
+
+    @switch (tab()) {
+      @case ('works') {
+        <form class="card form" (ngSubmit)="addWork()">
+          <h3>הוספת עבודה</h3>
+          <div class="grid">
+            <div><label>כותרת</label><input name="t" [(ngModel)]="newTitle" maxlength="120" /></div>
+            <div><label>קטגוריה</label>
+              <select name="c" [(ngModel)]="newCategory">
+                @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+              </select></div>
+            <div class="wide"><label>תיאור</label><textarea name="d" rows="2" [(ngModel)]="newDescription"></textarea></div>
+            <div><label>תגיות (מופרדות בפסיק)</label><input name="g" [(ngModel)]="newTags" /></div>
+            <div><label>תמונה (JPG / PNG / WEBP עד 8MB)</label><input id="file" name="f" type="file" accept=".jpg,.jpeg,.png,.webp" (change)="onFile($event)" /></div>
+          </div>
+          <button class="btn" type="submit">הוספה</button>
+        </form>
+
+        <div class="list">
+          @for (w of works(); track w.id) {
+            <div class="card row">
+              <img [src]="w.imageUrl" [alt]="w.title" />
+              @if (editing()?.id === w.id) {
+                <div class="edit">
+                  <input [(ngModel)]="editing()!.title" name="et{{w.id}}" />
+                  <select [(ngModel)]="editing()!.categoryId" name="ec{{w.id}}">
+                    @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+                  </select>
+                  <textarea rows="2" [(ngModel)]="editing()!.description" name="ed{{w.id}}"></textarea>
+                  <input [(ngModel)]="editTags" name="eg{{w.id}}" placeholder="תגיות" />
+                  <div><button class="btn small" (click)="saveEdit()">שמירה</button> <button class="btn ghost small" (click)="editing.set(null)">ביטול</button></div>
+                </div>
+              } @else {
+                <div class="info">
+                  <strong>{{ w.title }}</strong>
+                  <span class="muted">{{ categoryName(w.categoryId) }}</span>
+                  <span class="muted">{{ w.tags.join(', ') }}</span>
+                </div>
+                <div class="actions">
+                  <button class="btn ghost small" (click)="startEdit(w)">עריכה</button>
+                  <button class="btn ghost small danger" (click)="removeWork(w)">מחיקה</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+      @case ('categories') {
+        <form class="card form" (ngSubmit)="addCategory()">
+          <h3>הוספת קטגוריה</h3>
+          <div class="grid">
+            <div><label>שם (עברית)</label><input name="cn" [(ngModel)]="catName" /></div>
+            <div><label>ביטוי באנגלית לתמונות (לא חובה)</label><input name="ck" [(ngModel)]="catKeyword" placeholder="e.g. engagement party" /></div>
+            <div class="wide"><label>מילים לזיהוי בצ'אט (מופרדות בפסיק)</label><input name="cw" [(ngModel)]="catWords" /></div>
+          </div>
+          <button class="btn" type="submit">הוספה</button>
+        </form>
+        <div class="list">
+          @for (c of categories(); track c.id) {
+            <div class="card row"><div class="info"><strong>{{ c.name }}</strong><span class="muted">{{ c.keywords.join(', ') }}</span></div>
+              <div class="actions"><button class="btn ghost small danger" (click)="removeCategory(c)">מחיקה</button></div></div>
+          }
+        </div>
+      }
+      @case ('profile') {
+        @if (profile(); as p) {
+          <form class="card form" (ngSubmit)="saveProfile()">
+            <div class="grid">
+              <div><label>שם העסק</label><input name="pn" [(ngModel)]="p.name" /></div>
+              <div><label>סלוגן</label><input name="pt" [(ngModel)]="p.tagline" /></div>
+              <div class="wide"><label>אודות</label><textarea name="pa" rows="4" [(ngModel)]="p.about"></textarea></div>
+              <div><label>טלפון</label><input name="pp" [(ngModel)]="p.phone" /></div>
+              <div><label>אימייל</label><input name="pe" [(ngModel)]="p.email" /></div>
+              <div><label>וואטסאפ (מספר בפורמט בינלאומי, למשל 972501234567)</label><input name="pw" [(ngModel)]="p.whatsapp" /></div>
+              <div><label>קישור לאינסטגרם</label><input name="pi" [(ngModel)]="p.instagram" /></div>
+              <div><label>אזור פעילות</label><input name="pc" [(ngModel)]="p.city" /></div>
+              <div><label>צבע ראשי</label><input name="p1" type="color" [(ngModel)]="p.primaryColor" /></div>
+              <div><label>צבע הדגשה</label><input name="p2" type="color" [(ngModel)]="p.accentColor" /></div>
+              <div class="wide"><label>תיאור סגנון לתמונות (באנגלית, נוסף לכל הדמיה)</label><textarea name="ps" rows="2" [(ngModel)]="p.stylePrompt"></textarea></div>
+            </div>
+            <button class="btn" type="submit">שמירה</button>
+          </form>
+        }
+      }
+      @case ('leads') {
+        <div class="list">
+          @for (l of leads(); track l.id) {
+            <div class="card row lead" [class.done]="l.handled">
+              @if (l.imageUrl) { <a [href]="l.imageUrl" target="_blank" rel="noopener"><img [src]="l.imageUrl" alt="הדמיה" /></a> }
+              <div class="info">
+                <strong>{{ l.name }}</strong>
+                <span>{{ l.contact }}</span>
+                <span class="muted">{{ l.description }}</span>
+                <span class="muted">{{ l.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              </div>
+              <div class="actions"><button class="btn small" [class.ghost]="l.handled" (click)="toggleHandled(l)">{{ l.handled ? 'סמן כלא טופל' : 'סמן כטופל' }}</button></div>
+            </div>
+          } @empty { <p class="muted">אין פניות עדיין.</p> }
+        </div>
+      }
+    }
+  </div>
+}

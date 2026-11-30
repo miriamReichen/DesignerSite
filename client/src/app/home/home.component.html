@@ -1,0 +1,100 @@
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" (click)="scrollTo('top')">{{ profile()?.name }}</a>
+    <button class="burger" (click)="menuOpen.set(!menuOpen())" aria-label="תפריט">☰</button>
+    <nav [class.open]="menuOpen()">
+      <a (click)="scrollTo('gallery')">תיק עבודות</a>
+      <a (click)="scrollTo('visualize')">הדמיה בצ'אט</a>
+      <a (click)="scrollTo('about')">אודות</a>
+      <a (click)="scrollTo('contact')">צור קשר</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="container hero-content">
+    <p class="eyebrow">עיצוב אירועים</p>
+    <h1>{{ profile()?.tagline }}</h1>
+    <p class="lead">תארו לנו את האירוע שאתם חולמים עליו, ותראו אותו מוצג לפניכם עוד לפני שהתחלנו לעבוד.</p>
+    <div class="cta">
+      <button class="btn" (click)="scrollTo('visualize')">✨ צרו הדמיה לאירוע שלכם</button>
+      <button class="btn ghost" (click)="scrollTo('gallery')">לצפייה בעבודות</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="gallery">
+  <div class="container">
+    <h2 class="title">תיק עבודות</h2>
+    <p class="subtitle">כל סוגי האירועים, מהחופה ועד כנס החברה</p>
+
+    <div class="filters">
+      <button [class.active]="filter() === ''" (click)="filter.set('')">הכול</button>
+      @for (c of categories(); track c.id) {
+        <button [class.active]="filter() === c.id" (click)="filter.set(c.id)">{{ c.name }}</button>
+      }
+    </div>
+
+    <div class="masonry">
+      @for (w of visible(); track w.id) {
+        <figure class="tile" (click)="lightbox.set(w)" tabindex="0" (keydown.enter)="lightbox.set(w)">
+          <img [src]="w.imageUrl" [alt]="w.title" loading="lazy" />
+          <figcaption>
+            <span class="tag">{{ categoryName(w.categoryId) }}</span>
+            <strong>{{ w.title }}</strong>
+          </figcaption>
+        </figure>
+      }
+    </div>
+    @if (visible().length === 0) { <p class="empty">אין עדיין עבודות בקטגוריה זו.</p> }
+  </div>
+</section>
+
+<section class="section dark" id="visualize">
+  <div class="container">
+    <h2 class="title">ראו את האירוע שלכם לפני שהוא קורה</h2>
+    <p class="subtitle">כתבו במילים שלכם איך האירוע ייראה, וקבלו הדמיה</p>
+    <app-chat [designerName]="profile()?.name ?? ''" />
+  </div>
+</section>
+
+<section class="section" id="about">
+  <div class="container about">
+    <div class="about-card">
+      <h2 class="title">{{ profile()?.name }}</h2>
+      <p>{{ profile()?.about }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section contact" id="contact">
+  <div class="container">
+    <h2 class="title">בואו נדבר</h2>
+    <div class="contact-grid">
+      @if (profile()?.phone) { <a class="c-item" [href]="'tel:' + profile()?.phone"><span>📞</span>{{ profile()?.phone }}</a> }
+      @if (profile()?.email) { <a class="c-item" [href]="'mailto:' + profile()?.email"><span>✉️</span>{{ profile()?.email }}</a> }
+      @if (whatsappLink()) { <a class="c-item" [href]="whatsappLink()" target="_blank" rel="noopener"><span>💬</span>וואטסאפ</a> }
+      @if (profile()?.instagram) { <a class="c-item" [href]="profile()?.instagram" target="_blank" rel="noopener"><span>📷</span>אינסטגרם</a> }
+      @if (profile()?.city) { <div class="c-item"><span>📍</span>{{ profile()?.city }}</div> }
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">© {{ profile()?.name }} · <a routerLink="/admin">ניהול</a></div>
+</footer>
+
+@if (lightbox(); as w) {
+  <div class="lightbox" (click)="lightbox.set(null)" role="dialog" aria-modal="true">
+    <div class="lb-card" (click)="$event.stopPropagation()">
+      <button class="lb-close" (click)="lightbox.set(null)" aria-label="סגירה">✕</button>
+      <img [src]="w.imageUrl" [alt]="w.title" />
+      <div class="lb-info">
+        <span class="tag">{{ categoryName(w.categoryId) }}</span>
+        <h3>{{ w.title }}</h3>
+        <p>{{ w.description }}</p>
+      </div>
+    </div>
+  </div>
+}

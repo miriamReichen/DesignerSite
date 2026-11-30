@@ -1,0 +1,51 @@
+<div class="chat">
+  <div class="stream">
+    @for (m of messages(); track $index) {
+      <div class="msg" [class.user]="m.role === 'user'" [class.err]="m.error">
+        <div class="bubble">
+          @if (m.text) { <p>{{ m.text }}</p> }
+          @if (m.imageUrl) { <img class="result" [src]="m.imageUrl" alt="הדמיית האירוע" /> }
+          @if (m.similar?.length) {
+            <p class="sim-title">עבודות דומות שלנו:</p>
+            <div class="sim">
+              @for (w of m.similar; track w.id) {
+                <figure><img [src]="w.imageUrl" [alt]="w.title" /><figcaption>{{ w.title }}</figcaption></figure>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @if (busy()) {
+      <div class="msg"><div class="bubble typing"><span class="dots"><i></i><i></i><i></i></span> {{ status() }}</div></div>
+    }
+    <div id="chat-end"></div>
+  </div>
+
+  @if (lastImage() && leadState() !== 'sent') {
+    <form class="lead" (ngSubmit)="sendLead()">
+      <strong>אהבתם? השאירו פרטים ונחזור אליכם עם הצעה</strong>
+      <div class="lead-row">
+        <input name="leadName" [(ngModel)]="leadName" placeholder="שם מלא" maxlength="80" autocomplete="name" />
+        <input name="leadContact" [(ngModel)]="leadContact" placeholder="טלפון או אימייל" maxlength="80" autocomplete="tel" />
+        <button class="btn" type="submit" [disabled]="leadState() === 'sending'">שליחה</button>
+      </div>
+      @if (leadError()) { <span class="error">{{ leadError() }}</span> }
+    </form>
+  }
+
+  @if (messages().length < 2 && !busy()) {
+    <div class="examples">
+      @for (e of examples; track e) { <button type="button" (click)="useExample(e)">{{ e }}</button> }
+    </div>
+  }
+
+  <form class="composer" (ngSubmit)="send()">
+    <textarea name="input" [(ngModel)]="input" rows="2" [maxlength]="maxLength" [disabled]="busy()"
+      placeholder="למשל: חתונה בגן בצבעי ורוד ולבן עם הרבה פרחים ונרות"
+      (keydown.enter)="$event.preventDefault(); send()"></textarea>
+    <button class="btn" type="submit" [disabled]="busy() || input.trim().length < 5">
+      {{ busy() ? 'מכינים…' : 'צרו הדמיה' }}
+    </button>
+  </form>
+</div>
